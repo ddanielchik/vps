@@ -7,6 +7,7 @@ services:
       POSTGRES_PASSWORD: users
     volumes:
       - users-data:/var/lib/postgresql/data
+    networks: [users-data]
 
   menu-db:
     image: postgres:17
@@ -16,6 +17,7 @@ services:
       POSTGRES_PASSWORD: menu
     volumes:
       - menu-data:/var/lib/postgresql/data
+    networks: [menu-data]
 
   visits-db:
     image: postgres:17
@@ -25,6 +27,7 @@ services:
       POSTGRES_PASSWORD: visits
     volumes:
       - visits-data:/var/lib/postgresql/data
+    networks: [visits-data]
 
   config-service:
     build:
@@ -66,6 +69,7 @@ services:
       DB_PASSWORD: users
       R2DBC_URL: r2dbc:postgresql://users-db:5432/users
       JDBC_URL: jdbc:postgresql://users-db:5432/users
+    networks: [default, users-data]
     depends_on:
       - config-service
       - discovery-service
@@ -85,6 +89,7 @@ services:
       DB_USERNAME: menu
       DB_PASSWORD: menu
       DB_URL: jdbc:postgresql://menu-db:5432/menu
+    networks: [default, menu-data]
     depends_on:
       - config-service
       - discovery-service
@@ -104,6 +109,7 @@ services:
       DB_USERNAME: visits
       DB_PASSWORD: visits
       DB_URL: jdbc:postgresql://visits-db:5432/visits
+    networks: [default, visits-data]
     depends_on:
       - config-service
       - discovery-service
@@ -125,6 +131,14 @@ services:
       - config-service
       - discovery-service
     restart: on-failure
+
+networks:
+  users-data:
+    internal: true
+  menu-data:
+    internal: true
+  visits-data:
+    internal: true
 
 volumes:
   users-data:
