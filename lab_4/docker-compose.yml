@@ -1,4 +1,84 @@
 services:
+  kafka-1:
+    image: apache/kafka:4.4.0
+    env_file: ./kafka/broker.env
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092
+    volumes:
+      - kafka-1-data:/var/lib/kafka/data
+
+  kafka-2:
+    image: apache/kafka:4.4.0
+    env_file: ./kafka/broker.env
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092
+    volumes:
+      - kafka-2-data:/var/lib/kafka/data
+
+  kafka-3:
+    image: apache/kafka:4.4.0
+    env_file: ./kafka/broker.env
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092
+    volumes:
+      - kafka-3-data:/var/lib/kafka/data
+
+  notification-service:
+    build:
+      context: .
+      args:
+        MODULE: notification-service
+    environment:
+      SPRING_CONFIG_IMPORT: configserver:http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: notification-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      DB_URL: jdbc:postgresql://notifications-db:5432/notifications
+      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+    networks: [default, notifications-data]
+    depends_on:
+      - config-service
+      - discovery-service
+      - notifications-db
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    restart: on-failure
+
+  file-service:
+    build:
+      context: .
+      args:
+        MODULE: file-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: file-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+    volumes:
+      - files-data:/files
+    depends_on:
+      - config-service
+      - discovery-service
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    restart: on-failure
+
+  notifications-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: notifications
+    volumes:
+      - notifications-data:/var/lib/postgresql/data
+    networks: [notifications-data]
+
   users-db:
     image: postgres:17
     environment:
@@ -109,11 +189,15 @@ services:
       DB_USERNAME: visits
       DB_PASSWORD: visits
       DB_URL: jdbc:postgresql://visits-db:5432/visits
+      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
     networks: [default, visits-data]
     depends_on:
       - config-service
       - discovery-service
       - visits-db
+      - kafka-1
+      - kafka-2
+      - kafka-3
     restart: on-failure
 
   api-gateway:
@@ -133,6 +217,8 @@ services:
     restart: on-failure
 
 networks:
+  notifications-data:
+    internal: true
   users-data:
     internal: true
   menu-data:
@@ -141,6 +227,11 @@ networks:
     internal: true
 
 volumes:
+  notifications-data:
+  files-data:
+  kafka-1-data:
+  kafka-2-data:
+  kafka-3-data:
   users-data:
   menu-data:
   visits-data:

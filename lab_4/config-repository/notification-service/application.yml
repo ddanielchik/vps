@@ -1,0 +1,13 @@
+server:
+  port: 8084
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/notifications}
+    username: ${DB_USERNAME:notifications}
+    password: ${DB_PASSWORD:notifications}
+  kafka:
+    admin:
+      fail-fast: true
+app:
+  kafka:
+    replication-factor: 3

@@ -30,6 +30,8 @@ class SecurityConfig(@Value("\${app.jwt.secret}") secret: String) {
                 requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/actuator/health", "/internal/v1/orders/references/**")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/reviews").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/reviews").authenticated()
                     .requestMatchers("/api/v1/visits", "/api/v1/visits/**", "/api/v1/orders", "/api/v1/orders/**")
                     .authenticated()
                     .anyRequest().denyAll()

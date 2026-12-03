@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.server.ResponseStatusException
 import ru.severnoyesiyanieBack.client.UserClient
 import ru.severnoyesiyanieBack.client.getActiveUser
 import ru.severnoyesiyanieBack.dto.CreateVisitRequest
@@ -23,9 +22,11 @@ import ru.severnoyesiyanieBack.dto.MenuItemResponse
 import ru.severnoyesiyanieBack.dto.UpdateVisitRequest
 import ru.severnoyesiyanieBack.dto.VisitPreferencesRequest
 import ru.severnoyesiyanieBack.dto.VisitResponse
-import ru.severnoyesiyanieBack.entity.UserRole
+import ru.severnoyesiyanieBack.domain.VisitRules
 import ru.severnoyesiyanieBack.security.currentUserId
 import ru.severnoyesiyanieBack.service.VisitService
+import ru.severnoyesiyanieBack.service.actor
+import ru.severnoyesiyanieBack.service.visitAction
 
 @RestController
 @RequestMapping("/api/v1/visits")
@@ -42,10 +43,7 @@ class VisitController(private val visitService: VisitService, private val users:
         @AuthenticationPrincipal jwt: Jwt
     ): VisitResponse {
         val currentUser = users.getActiveUser(jwt.currentUserId())
-        val isOwnVisit = currentUser.role == UserRole.CLIENT && currentUser.idUser == request.clientId
-        if (currentUser.role != UserRole.WAITER && !isOwnVisit) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only the client or a waiter can open this visit")
-        }
+        visitAction { VisitRules.requireOpenPermission(currentUser.actor(), request.clientId) }
         return visitService.openVisit(request)
     }
 
@@ -76,10 +74,9 @@ class VisitController(private val visitService: VisitService, private val users:
         @AuthenticationPrincipal jwt: Jwt
     ): VisitResponse {
         val currentUser = users.getActiveUser(jwt.currentUserId())
-        if (currentUser.role != UserRole.CLIENT && currentUser.role != UserRole.WAITER) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only clients and waiters can change preferences")
-        }
-        val clientId = currentUser.idUser.takeIf { currentUser.role == UserRole.CLIENT }
+        val actor = currentUser.actor()
+        visitAction { VisitRules.requirePreferencesPermission(actor) }
+        val clientId = VisitRules.ownVisitsOnly(actor)
         return visitService.updateTastePreferences(id, request, clientId)
     }
 
@@ -95,13 +92,11 @@ class VisitController(private val visitService: VisitService, private val users:
 
     private fun clientFilter(jwt: Jwt): Int? {
         val currentUser = users.getActiveUser(jwt.currentUserId())
-        return currentUser.idUser.takeIf { currentUser.role == UserRole.CLIENT }
+        return VisitRules.ownVisitsOnly(currentUser.actor())
     }
 
     private fun requireWaiter(jwt: Jwt) {
         val currentUser = users.getActiveUser(jwt.currentUserId())
-        if (currentUser.role != UserRole.WAITER) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "This action requires the waiter role")
-        }
+        visitAction { VisitRules.requireWaiter(currentUser.actor()) }
     }
 }

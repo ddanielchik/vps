@@ -33,6 +33,7 @@ class TransactionIT : ApiIntegrationSupport() {
             assertEquals(true, jdbc.queryForObject("SELECT is_called FROM orders_id_order_seq", Boolean::class.java))
             assertEquals(0, count("orders"))
             assertEquals(0, count("order_items"))
+            assertEquals(0, count("order_created_outbox"))
             assertEquals("OPEN", jdbc.queryForObject("SELECT status FROM visits WHERE id_visit = ?", String::class.java, visit))
         } finally {
             jdbc.execute("ALTER TABLE order_items DROP CONSTRAINT test_reject_quantity")
@@ -42,6 +43,7 @@ class TransactionIT : ApiIntegrationSupport() {
         orderService.createOrder(request, waiterId)
         assertEquals(1, count("orders"))
         assertEquals(1, count("order_items"))
+        assertEquals(1, count("order_created_outbox"))
     }
 
     @Test

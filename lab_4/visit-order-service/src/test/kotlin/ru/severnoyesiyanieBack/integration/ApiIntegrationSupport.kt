@@ -55,7 +55,10 @@ abstract class ApiIntegrationSupport {
     @BeforeEach
     fun resetFixtures() {
         check(jdbc.queryForObject("SELECT current_database()", String::class.java) == "cocktail_bar_test")
-        jdbc.execute("TRUNCATE order_items, orders, visit_taste_preferences, visits RESTART IDENTITY CASCADE")
+        jdbc.execute(
+            """TRUNCATE order_created_outbox, visit_order_outbox, reviews, order_items, orders,
+               visit_taste_preferences, visits RESTART IDENTITY CASCADE"""
+        )
         remote.reset()
         waiterId = createStaff("WAITER")
         breakers.allCircuitBreakers.forEach { it.reset() }

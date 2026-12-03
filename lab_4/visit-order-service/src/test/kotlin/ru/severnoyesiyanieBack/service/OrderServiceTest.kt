@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test
 import org.mockito.Answers
 import org.mockito.Mockito.*
 import reactor.core.publisher.Mono
+import ru.severnoyesiyanieBack.application.OrderCreatedEvent
+import ru.severnoyesiyanieBack.application.OrderCreatedEvents
 import ru.severnoyesiyanieBack.dto.CreateOrderItemRequest
 import ru.severnoyesiyanieBack.dto.CreateOrderRequest
 import ru.severnoyesiyanieBack.dto.MenuItemResponse
@@ -31,6 +33,7 @@ class OrderServiceTest {
     private lateinit var visitRepository: VisitRepository
     private lateinit var userClient: UserClient
     private lateinit var menuClient: MenuClient
+    private lateinit var orderCreatedEvents: OrderCreatedEvents
     private lateinit var service: OrderService
 
     private var savedOrder: Order? = null
@@ -99,13 +102,15 @@ class OrderServiceTest {
         visitRepository = mock(VisitRepository::class.java)
         userClient = mock(UserClient::class.java)
         menuClient = mock(MenuClient::class.java)
+        orderCreatedEvents = mock(OrderCreatedEvents::class.java)
         doReturn(Mono.just(waiter)).`when`(userClient).getUser(waiter.idUser)
 
         service = OrderService(
             orderRepository,
             visitRepository,
             userClient,
-            menuClient
+            menuClient,
+            orderCreatedEvents
         )
     }
 
@@ -126,6 +131,7 @@ class OrderServiceTest {
         assertEquals(20, response.idOrder)
         assertEquals(4, response.visitId)
         assertEquals(2, response.waiterId)
+        verify(orderCreatedEvents).enqueue(OrderCreatedEvent(20, 4, client.idUser))
         assertNull(response.workerId)
 
         assertEquals(

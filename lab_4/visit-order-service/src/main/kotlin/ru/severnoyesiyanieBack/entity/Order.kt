@@ -1,6 +1,7 @@
 package ru.severnoyesiyanieBack.entity
 
 import jakarta.persistence.*
+import ru.severnoyesiyanieBack.application.OrderState
 import jakarta.validation.constraints.DecimalMin
 import java.math.BigDecimal
 import java.time.LocalDateTime
@@ -12,17 +13,17 @@ class Order(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_order")
-    var idOrder: Int? = null,
+    override var idOrder: Int? = null,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_visit", nullable = false)
-    var visit: Visit,
+    override var visit: Visit,
 
     @Column(name = "id_waiter")
     var waiterId: Int? = null,
 
     @Column(name = "id_worker")
-    var workerId: Int? = null,
+    override var workerId: Int? = null,
 
     @field: DecimalMin("0.0", inclusive = true)
     @Column(
@@ -38,4 +39,4 @@ class Order(
 
     @OneToMany(mappedBy = "order", cascade = [CascadeType.PERSIST])
     var items: MutableList<OrderItem> = mutableListOf()
-)
+) : OrderState

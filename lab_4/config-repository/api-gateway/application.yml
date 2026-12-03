@@ -15,7 +15,15 @@ spring:
             - id: visits-orders
               uri: lb://visit-order-service
               predicates:
-                - Path=/api/v1/visits/**,/api/v1/orders/**
+                - Path=/api/v1/visits/**,/api/v1/orders/**,/api/v1/reviews
+            - id: notifications
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/v1/notifications
+            - id: files
+              uri: lb://file-service
+              predicates:
+                - Path=/api/v1/files,/api/v1/files/**
             - id: users-openapi
               uri: lb://user-service
               predicates:
@@ -34,6 +42,18 @@ spring:
                 - Path=/openapi/visits-orders
               filters:
                 - SetPath=/v3/api-docs
+            - id: notifications-openapi
+              uri: lb://notification-service
+              predicates:
+                - Path=/openapi/notifications
+              filters:
+                - SetPath=/v3/api-docs
+            - id: files-openapi
+              uri: lb://file-service
+              predicates:
+                - Path=/openapi/files
+              filters:
+                - SetPath=/v3/api-docs
 springdoc:
   swagger-ui:
     disable-swagger-default-url: true
@@ -44,3 +64,7 @@ springdoc:
         url: /openapi/menu
       - name: Посещения и заказы
         url: /openapi/visits-orders
+      - name: Уведомления
+        url: /openapi/notifications
+      - name: Файлы
+        url: /openapi/files

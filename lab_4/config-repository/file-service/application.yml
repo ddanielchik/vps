@@ -1,0 +1,20 @@
+server:
+  port: 8085
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      fail-fast: true
+    consumer:
+      group-id: file-service
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
+app:
+  file-storage: ${FILE_STORAGE:/files}
+  kafka:
+    replication-factor: 3

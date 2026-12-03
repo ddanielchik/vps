@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: notification-service
+  cloud:
+    config:
+      import-check:
+        enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
