@@ -2,9 +2,9 @@ package ru.severnoyesiyanieback.menu.service
 
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Slice
+import org.springframework.data.domain.SliceImpl
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
-import ru.severnoyesiyanieback.menu.client.VisitOrderClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
@@ -12,100 +12,70 @@ import org.springframework.web.server.ResponseStatusException
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
+import ru.severnoyesiyanieback.menu.application.MenuCatalog
+import ru.severnoyesiyanieback.menu.client.VisitOrderClient
+import ru.severnoyesiyanieback.menu.domain.InvalidMenuPage
+import ru.severnoyesiyanieback.menu.domain.MenuDraft
+import ru.severnoyesiyanieback.menu.domain.MenuView
+import ru.severnoyesiyanieback.menu.domain.ReferencedMenuItem
 import ru.severnoyesiyanieback.menu.dto.CreateMenuItemRequest
 import ru.severnoyesiyanieback.menu.dto.MenuItemResponse
 import ru.severnoyesiyanieback.menu.dto.TasteTagResponse
-import ru.severnoyesiyanieback.menu.entity.MenuItem
-import ru.severnoyesiyanieback.menu.entity.TasteTag
-import ru.severnoyesiyanieback.menu.exception.MenuItemNotFoundException
-import ru.severnoyesiyanieback.menu.exception.TasteTagsNotFoundException
+import ru.severnoyesiyanieback.menu.repository.JpaMenuCatalog
 import ru.severnoyesiyanieback.menu.repository.MenuItemRepository
 import ru.severnoyesiyanieback.menu.repository.TasteTagRepository
 
 @Service
 class MenuItemService(
-    private val menuItemRepository: MenuItemRepository,
-    private val tasteTagRepository: TasteTagRepository,
+    menuItemRepository: MenuItemRepository,
+    tasteTagRepository: TasteTagRepository,
     private val visitOrderClient: VisitOrderClient,
     transactionManager: PlatformTransactionManager
 ) {
+    private val catalog = MenuCatalog(JpaMenuCatalog(menuItemRepository, tasteTagRepository))
     private val writeTransaction = TransactionTemplate(transactionManager)
     private val readTransaction = TransactionTemplate(transactionManager).apply { isReadOnly = true }
 
-    fun getMenuItemById(idPosition: Int): Mono<MenuItemResponse> = inTransaction(readOnly = true) {
-        toResponse(findItem(idPosition))
-    }
+    fun getMenuItemById(idPosition: Int): Mono<MenuItemResponse> =
+        inTransaction(readOnly = true) { toResponse(catalog.find(idPosition)) }
 
-    fun getAllMenuItems(page: Int): Mono<Slice<MenuItemResponse>> = inTransaction(readOnly = true) {
-        if (page < 0) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must be non-negative")
-        }
-        menuItemRepository.findAllBy(PageRequest.of(page, 10, Sort.by("idPosition"))).map(::toResponse)
-    }
+    fun getAllMenuItems(page: Int): Mono<Slice<MenuItemResponse>> = inTransaction<Slice<MenuItemResponse>>(readOnly = true) {
+        val result = catalog.page(page)
+        SliceImpl(result.items.map(::toResponse), PageRequest.of(page, MenuCatalog.PAGE_SIZE, Sort.by("idPosition")), result.hasNext)
+    }.onErrorMap(InvalidMenuPage::class.java) { ResponseStatusException(HttpStatus.BAD_REQUEST, it.message) }
 
-    fun createMenuItem(request: CreateMenuItemRequest): Mono<MenuItemResponse> = inTransaction {
-        val tags = findTags(request.tasteTagIds)
-        toResponse(menuItemRepository.save(MenuItem(
-            name = request.name,
-            price = request.price,
-            ingredients = request.ingredients,
-            tasteTags = tags.toMutableSet()
-        )))
-    }
+    fun createMenuItem(request: CreateMenuItemRequest): Mono<MenuItemResponse> =
+        inTransaction { toResponse(catalog.create(request.draft())) }
 
-    fun updateMenuItem(idPosition: Int, request: CreateMenuItemRequest): Mono<MenuItemResponse> = inTransaction {
-        val item = findItem(idPosition)
-        val tags = findTags(request.tasteTagIds)
-        item.name = request.name
-        item.price = request.price
-        item.ingredients = request.ingredients
-        item.tasteTags = tags.toMutableSet()
-        toResponse(menuItemRepository.save(item))
-    }
+    fun updateMenuItem(idPosition: Int, request: CreateMenuItemRequest): Mono<MenuItemResponse> =
+        inTransaction { toResponse(catalog.update(idPosition, request.draft())) }
 
     fun deleteMenuItem(idPosition: Int): Mono<Void> = getMenuItemById(idPosition).flatMap {
         visitOrderClient.hasMenuItemsWithoutName(idPosition)
             .switchIfEmpty(Mono.error(IllegalStateException("Empty reference check response")))
-            .onErrorMap {
-                ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Cannot check menu references", it)
-            }
+            .onErrorMap { ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Cannot check menu references", it) }
             .flatMap { inUse ->
-                if (inUse) Mono.error(ResponseStatusException(HttpStatus.CONFLICT, "Read older orders first to preserve this menu item name"))
-                else inTransaction { menuItemRepository.delete(findItem(idPosition)) }.then()
+                catalog.requireDeletable(inUse)
+                inTransaction { catalog.delete(idPosition) }.then()
             }
-    }
+    }.onErrorMap(ReferencedMenuItem::class.java) { ResponseStatusException(HttpStatus.CONFLICT, it.message) }
 
     fun getTagsByIds(ids: Set<Int>): Flux<TasteTagResponse> = inTransaction(readOnly = true) {
-        findTags(ids).map { TasteTagResponse(requireNotNull(it.idTag), it.name) }.sortedBy { it.idTag }
+        catalog.tags(ids).map { TasteTagResponse(requireNotNull(it.idTag), it.name) }
     }.flatMapMany { Flux.fromIterable(it) }
 
-    fun getRecommendedMenuItems(preferredTastes: Set<String>): Flux<MenuItemResponse> = inTransaction(readOnly = true) {
-        if (preferredTastes.isEmpty()) {
-            emptyList()
-        } else {
-            menuItemRepository.findDistinctByTasteTags_NameIn(
-                preferredTastes,
-                PageRequest.of(0, 50, Sort.by("idPosition"))
-            ).content.map(::toResponse)
-        }
-    }.flatMapMany { Flux.fromIterable(it) }
+    fun getRecommendedMenuItems(preferredTastes: Set<String>): Flux<MenuItemResponse> =
+        inTransaction(readOnly = true) { catalog.recommend(preferredTastes).map(::toResponse) }
+            .flatMapMany { Flux.fromIterable(it) }
 
-    private fun findItem(idPosition: Int): MenuItem = menuItemRepository.findById(idPosition)
-        .orElseThrow { MenuItemNotFoundException(idPosition) }
+    private fun CreateMenuItemRequest.draft() = MenuDraft(name, price, ingredients, tasteTagIds)
 
-    private fun findTags(ids: Set<Int>): List<TasteTag> {
-        if (ids.isEmpty()) return emptyList()
-        val tags = tasteTagRepository.findAllById(ids)
-        if (tags.size != ids.size) throw TasteTagsNotFoundException()
-        return tags
-    }
-
-    private fun toResponse(item: MenuItem) = MenuItemResponse.Builder()
-        .idPosition(requireNotNull(item.idPosition))
+    private fun toResponse(item: MenuView) = MenuItemResponse.Builder()
+        .idPosition(item.id)
         .name(item.name)
         .price(item.price)
-        .ingredients(item.ingredients.orEmpty())
-        .tasteTags(item.tasteTags.map { it.name }.sorted())
+        .ingredients(item.ingredients)
+        .tasteTags(item.tastes)
         .build()
 
     private fun <T : Any> inTransaction(readOnly: Boolean = false, action: () -> T): Mono<T> =

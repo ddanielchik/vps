@@ -1,6 +1,7 @@
 package ru.severnoyesiyanieback.menu.entity
 
 import jakarta.persistence.*
+import ru.severnoyesiyanieback.menu.domain.CatalogItem
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import java.math.BigDecimal
@@ -14,12 +15,12 @@ class MenuItem(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_position")
-    var idPosition: Int? = null,
+    override var idPosition: Int? = null,
 
     @field:NotBlank
     @field:Size(max = 50)
     @Column(name = "name_product", nullable = false, length = 50)
-    var name: String,
+    override var name: String,
 
     @field:DecimalMin("0.0")
     @Column(
@@ -28,11 +29,11 @@ class MenuItem(
         precision = 10,
         scale = 2
     )
-    var price: BigDecimal,
+    override var price: BigDecimal,
 
     @field:Size(max = 500)
     @Column(name = "ingredients", length = 500)
-    var ingredients: String? = null,
+    override var ingredients: String? = null,
 
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -41,6 +42,6 @@ class MenuItem(
         joinColumns = [JoinColumn(name = "id_position")],
         inverseJoinColumns = [JoinColumn(name = "id_tag")]
     )
-    var tasteTags: MutableSet<TasteTag> = mutableSetOf()
+    override var tasteTags: MutableSet<TasteTag> = mutableSetOf()
 
-)
+) : CatalogItem<TasteTag>

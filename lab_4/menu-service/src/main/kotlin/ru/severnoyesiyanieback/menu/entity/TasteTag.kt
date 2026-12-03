@@ -1,6 +1,7 @@
 package ru.severnoyesiyanieback.menu.entity
 
 import jakarta.persistence.*
+import ru.severnoyesiyanieback.menu.domain.CatalogTag
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 
@@ -12,10 +13,10 @@ class TasteTag (
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_tag")
-    var idTag: Int? = null,
+    override var idTag: Int? = null,
 
     @field:NotBlank
     @field:Size(max = 50)
     @Column(name = "name", nullable = false, unique = true,length = 50)
-    var name: String
-)
+    override var name: String
+) : CatalogTag

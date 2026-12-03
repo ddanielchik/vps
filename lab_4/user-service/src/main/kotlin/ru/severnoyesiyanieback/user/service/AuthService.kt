@@ -13,8 +13,10 @@ import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 import ru.severnoyesiyanieback.user.dto.LoginRequest
 import ru.severnoyesiyanieback.user.dto.LoginResponse
-import ru.severnoyesiyanieback.user.entity.User
-import ru.severnoyesiyanieback.user.entity.UserStatus
+import ru.severnoyesiyanieback.user.application.AuthenticateAccount
+import ru.severnoyesiyanieback.user.domain.Account
+import ru.severnoyesiyanieback.user.domain.InvalidCredentials
+import ru.severnoyesiyanieback.user.repository.toAccount
 import ru.severnoyesiyanieback.user.repository.UserRepository
 import ru.severnoyesiyanieback.security.JWT_ISSUER
 import java.time.Duration
@@ -23,31 +25,27 @@ import java.util.UUID
 
 @Service
 class AuthService(
-    private val users: UserRepository,
-    private val passwordEncoder: PasswordEncoder,
+    users: UserRepository,
+    passwordEncoder: PasswordEncoder,
     private val jwtEncoder: JwtEncoder
 ) {
-    private val dummyHash = passwordEncoder.encode(UUID.randomUUID().toString())
+    private val authenticate = AuthenticateAccount(
+        { email -> users.findByEmail(email).map { it.toAccount() } },
+        { password, hash ->
+            Mono.fromCallable { passwordEncoder.matches(password, hash) }.subscribeOn(Schedulers.boundedElastic())
+        },
+        requireNotNull(passwordEncoder.encode(UUID.randomUUID().toString()))
+    )
 
-    fun login(request: LoginRequest): Mono<LoginResponse> = users.findByEmail(request.email)
-        .singleOptional()
-        .flatMap { result ->
-            Mono.fromCallable {
-                val user = result.orElse(null)
-                val hash = user?.passwordHash
-                val passwordMatches = passwordEncoder.matches(request.password, hash ?: dummyHash)
-                if (user == null || hash == null || !passwordMatches || user.status != UserStatus.ACTIVE) {
-                    throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password")
-                }
-                issueToken(user)
-            }.subscribeOn(Schedulers.boundedElastic())
-        }
+    fun login(request: LoginRequest): Mono<LoginResponse> = authenticate.authenticate(request.email, request.password)
+        .map(::issueToken)
+        .onErrorMap(InvalidCredentials::class.java) { ResponseStatusException(HttpStatus.UNAUTHORIZED, it.message) }
 
-    private fun issueToken(user: User): LoginResponse {
+    private fun issueToken(user: Account): LoginResponse {
         val now = Instant.now()
         val claims = JwtClaimsSet.builder()
             .issuer(JWT_ISSUER)
-            .subject(requireNotNull(user.idUser).toString())
+            .subject(requireNotNull(user.id).toString())
             .issuedAt(now)
             .expiresAt(now.plus(Duration.ofMinutes(30)))
             .claim("role", user.role.name)

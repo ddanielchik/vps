@@ -15,8 +15,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.server.SecurityWebFilterChain
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository
 import ru.severnoyesiyanieback.security.JwtKeys
-import ru.severnoyesiyanieback.user.entity.UserRole
-import ru.severnoyesiyanieback.user.entity.UserStatus
+import ru.severnoyesiyanieback.user.domain.AccountAccessPolicy
 import ru.severnoyesiyanieback.user.repository.UserRepository
 
 @Configuration(proxyBeanMethods = false)
@@ -51,8 +50,7 @@ class SecurityConfig(@Value("\${app.jwt.secret}") secret: String) {
                                 val canReadOwnProfile = request.method == HttpMethod.GET &&
                                     request.path.value() == "/api/v1/users/${currentUser.idUser}"
                                 AuthorizationDecision(
-                                    currentUser.status == UserStatus.ACTIVE &&
-                                        (currentUser.role == UserRole.LORD || canReadOwnProfile)
+                                    AccountAccessPolicy.canAccessProfile(currentUser.role, currentUser.status, canReadOwnProfile)
                                 )
                             }
                             .defaultIfEmpty(AuthorizationDecision(false))
