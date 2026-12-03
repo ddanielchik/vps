@@ -1,0 +1,33 @@
+server:
+  port: 8083
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/visits}
+    username: ${DB_USERNAME:visits}
+    password: ${DB_PASSWORD:visits}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+app:
+  kafka:
+    order-events:
+      enabled: true
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 2s
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+        ignoreExceptions:
+          - ru.severnoyesiyanieBack.client.RemoteBusinessException

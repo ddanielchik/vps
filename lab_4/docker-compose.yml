@@ -1,0 +1,237 @@
+services:
+  kafka-1:
+    image: apache/kafka:4.4.0
+    env_file: ./kafka/broker.env
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092
+    volumes:
+      - kafka-1-data:/var/lib/kafka/data
+
+  kafka-2:
+    image: apache/kafka:4.4.0
+    env_file: ./kafka/broker.env
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092
+    volumes:
+      - kafka-2-data:/var/lib/kafka/data
+
+  kafka-3:
+    image: apache/kafka:4.4.0
+    env_file: ./kafka/broker.env
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092
+    volumes:
+      - kafka-3-data:/var/lib/kafka/data
+
+  notification-service:
+    build:
+      context: .
+      args:
+        MODULE: notification-service
+    environment:
+      SPRING_CONFIG_IMPORT: configserver:http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: notification-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      DB_URL: jdbc:postgresql://notifications-db:5432/notifications
+      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+    networks: [default, notifications-data]
+    depends_on:
+      - config-service
+      - discovery-service
+      - notifications-db
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    restart: on-failure
+
+  file-service:
+    build:
+      context: .
+      args:
+        MODULE: file-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: file-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+    volumes:
+      - files-data:/files
+    depends_on:
+      - config-service
+      - discovery-service
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    restart: on-failure
+
+  notifications-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: notifications
+    volumes:
+      - notifications-data:/var/lib/postgresql/data
+    networks: [notifications-data]
+
+  users-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: users
+      POSTGRES_USER: users
+      POSTGRES_PASSWORD: users
+    volumes:
+      - users-data:/var/lib/postgresql/data
+    networks: [users-data]
+
+  menu-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: menu
+      POSTGRES_USER: menu
+      POSTGRES_PASSWORD: menu
+    volumes:
+      - menu-data:/var/lib/postgresql/data
+    networks: [menu-data]
+
+  visits-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: visits
+      POSTGRES_USER: visits
+      POSTGRES_PASSWORD: visits
+    volumes:
+      - visits-data:/var/lib/postgresql/data
+    networks: [visits-data]
+
+  config-service:
+    build:
+      context: .
+      args:
+        MODULE: config-service
+    environment:
+      CONFIG_REPOSITORY: /config
+    volumes:
+      - ./config-repository:/config:ro
+    restart: on-failure
+
+  discovery-service:
+    build:
+      context: .
+      args:
+        MODULE: discovery-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+    ports:
+      - "8761:8761"
+    depends_on:
+      - config-service
+    restart: on-failure
+
+  user-service:
+    build:
+      context: .
+      args:
+        MODULE: user-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: user-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      APP_LORD_EMAIL: "${LAB3_LORD_EMAIL:?Set LAB3_LORD_EMAIL}"
+      APP_LORD_PASSWORD: "${LAB3_LORD_PASSWORD:?Set LAB3_LORD_PASSWORD}"
+      DB_USERNAME: users
+      DB_PASSWORD: users
+      R2DBC_URL: r2dbc:postgresql://users-db:5432/users
+      JDBC_URL: jdbc:postgresql://users-db:5432/users
+    networks: [default, users-data]
+    depends_on:
+      - config-service
+      - discovery-service
+      - users-db
+    restart: on-failure
+
+  menu-service:
+    build:
+      context: .
+      args:
+        MODULE: menu-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: menu-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      DB_USERNAME: menu
+      DB_PASSWORD: menu
+      DB_URL: jdbc:postgresql://menu-db:5432/menu
+    networks: [default, menu-data]
+    depends_on:
+      - config-service
+      - discovery-service
+      - menu-db
+    restart: on-failure
+
+  visit-order-service:
+    build:
+      context: .
+      args:
+        MODULE: visit-order-service
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: visit-order-service
+      APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
+      DB_USERNAME: visits
+      DB_PASSWORD: visits
+      DB_URL: jdbc:postgresql://visits-db:5432/visits
+      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+    networks: [default, visits-data]
+    depends_on:
+      - config-service
+      - discovery-service
+      - visits-db
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    restart: on-failure
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        MODULE: api-gateway
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - config-service
+      - discovery-service
+    restart: on-failure
+
+networks:
+  notifications-data:
+    internal: true
+  users-data:
+    internal: true
+  menu-data:
+    internal: true
+  visits-data:
+    internal: true
+
+volumes:
+  notifications-data:
+  files-data:
+  kafka-1-data:
+  kafka-2-data:
+  kafka-3-data:
+  users-data:
+  menu-data:
+  visits-data:

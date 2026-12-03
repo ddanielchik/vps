@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 import reactor.core.publisher.Flux
 import reactor.test.StepVerifier
+import ru.severnoyesiyanieback.user.dto.ChangeUserRoleRequest
 import ru.severnoyesiyanieback.user.dto.CreateUserRequest
 import ru.severnoyesiyanieback.user.dto.LoginRequest
 import ru.severnoyesiyanieback.user.dto.LoginResponse
@@ -235,6 +236,33 @@ class UserApiIT {
         val supervisorId = repository.findByEmail(LORD_EMAIL).block()!!.idUser
         employeeClient.get().uri("/api/v1/users/$supervisorId").exchange().expectStatus().isForbidden
         employeeClient.delete().uri("/api/v1/users/$supervisorId").exchange().expectStatus().isForbidden
+    }
+
+    @Test
+    fun `only a lord can change another user's role and the current role governs access`() {
+        val user = create("role-change@example.com")
+        val rolePath = "/api/v1/users/${user.idUser}/role"
+        val original = repository.findById(user.idUser).block()!!
+        val userClient = guest.mutate()
+            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${login(user.email, CLIENT_PASSWORD)}").build()
+        val promote = ChangeUserRoleRequest(UserRole.LORD)
+        val makeWaiter = ChangeUserRoleRequest(UserRole.WAITER)
+
+        guest.patch().uri(rolePath).bodyValue(promote).exchange().expectStatus().isUnauthorized
+        userClient.patch().uri(rolePath).bodyValue(promote).exchange().expectStatus().isForbidden
+        client.patch().uri(rolePath).bodyValue(promote).exchange().expectStatus().isOk
+            .expectBody(UserResponse::class.java).isEqualTo(user.copy(role = UserRole.LORD))
+        userClient.get().uri("/api/v1/users").exchange().expectStatus().isOk
+
+        userClient.patch().uri(rolePath).bodyValue(makeWaiter).exchange().expectStatus().isForbidden
+        val bootstrapLord = repository.findByEmail(LORD_EMAIL).block()!!
+        userClient.patch().uri("/api/v1/users/${bootstrapLord.idUser}/role").bodyValue(makeWaiter)
+            .exchange().expectStatus().isEqualTo(409)
+
+        client.patch().uri(rolePath).bodyValue(makeWaiter).exchange().expectStatus().isOk
+            .expectBody(UserResponse::class.java).isEqualTo(user.copy(role = UserRole.WAITER))
+        userClient.get().uri("/api/v1/users").exchange().expectStatus().isForbidden
+        assertEquals(original.copy(role = UserRole.WAITER), repository.findById(user.idUser).block())
     }
 
     @Test
