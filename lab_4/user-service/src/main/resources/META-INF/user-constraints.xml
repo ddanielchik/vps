@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<constraint-mappings xmlns="https://jakarta.ee/xml/ns/validation/mapping" version="3.0">
+    <bean class="ru.severnoyesiyanieback.user.domain.User">
+        <field name="name">
+            <constraint annotation="jakarta.validation.constraints.NotBlank"/>
+            <constraint annotation="jakarta.validation.constraints.Size">
+                <element name="max">50</element>
+            </constraint>
+        </field>
+        <field name="email">
+            <constraint annotation="jakarta.validation.constraints.NotBlank"/>
+            <constraint annotation="jakarta.validation.constraints.Email"/>
+            <constraint annotation="jakarta.validation.constraints.Size">
+                <element name="max">100</element>
+            </constraint>
+        </field>
+    </bean>
+</constraint-mappings>

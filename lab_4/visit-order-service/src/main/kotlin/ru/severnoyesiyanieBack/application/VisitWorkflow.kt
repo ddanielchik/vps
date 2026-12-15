@@ -1,24 +1,16 @@
 package ru.severnoyesiyanieBack.application
 
+import ru.severnoyesiyanieBack.application.port.VisitMenu
+import ru.severnoyesiyanieBack.application.port.VisitOrderEvents
+import ru.severnoyesiyanieBack.application.port.VisitStore
 import java.time.LocalDateTime
 import ru.severnoyesiyanieBack.domain.VisitActor
 import ru.severnoyesiyanieBack.domain.VisitRules
 import ru.severnoyesiyanieBack.domain.VisitState
 import ru.severnoyesiyanieBack.domain.VisitTaste
-import ru.severnoyesiyanieBack.entity.VisitStatus
-import ru.severnoyesiyanieBack.exception.TasteTagsNotFoundException
-import ru.severnoyesiyanieBack.exception.VisitNotFoundException
-
-interface VisitStore<Visit : VisitState> {
-    fun find(id: Int): Visit?
-    fun newVisit(clientId: Int, tableNumber: Int?): Visit
-    fun save(visit: Visit): Visit
-}
-
-interface VisitMenu<Item> {
-    fun tags(ids: Set<Int>): List<VisitTaste>
-    fun recommendations(tastes: Set<String>): List<Item>
-}
+import ru.severnoyesiyanieBack.domain.VisitStatus
+import ru.severnoyesiyanieBack.domain.exception.TasteTagsNotFoundException
+import ru.severnoyesiyanieBack.domain.exception.VisitNotFoundException
 
 class VisitWorkflow<Visit : VisitState, Item>(
     private val visits: VisitStore<Visit>,

@@ -23,7 +23,7 @@ import ru.severnoyesiyanieback.security.JWT_ISSUER
 import ru.severnoyesiyanieback.security.JwtKeys
 import java.time.Instant
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import ru.severnoyesiyanieBack.entity.UserRole
+import ru.severnoyesiyanieBack.domain.UserRole
 import ru.severnoyesiyanieBack.support.RemoteServicesStub
 import ru.severnoyesiyanieBack.support.TestcontainersConfiguration
 import tools.jackson.databind.JsonNode
@@ -37,7 +37,7 @@ import tools.jackson.databind.ObjectMapper
     "resilience4j.circuitbreaker.configs.default.slidingWindowSize=2",
     "resilience4j.circuitbreaker.configs.default.minimumNumberOfCalls=2",
     "resilience4j.circuitbreaker.configs.default.permittedNumberOfCallsInHalfOpenState=1",
-    "resilience4j.circuitbreaker.configs.default.ignoreExceptions[0]=ru.severnoyesiyanieBack.client.RemoteBusinessException",
+    "resilience4j.circuitbreaker.configs.default.ignoreExceptions[0]=ru.severnoyesiyanieBack.adapter.client.RemoteBusinessException",
     "reactive.feign.client.config.default.options.connect-timeout-millis=1000",
     "reactive.feign.client.config.default.options.request-timeout-millis=2000",
     "resilience4j.timelimiter.configs.default.timeoutDuration=2s"

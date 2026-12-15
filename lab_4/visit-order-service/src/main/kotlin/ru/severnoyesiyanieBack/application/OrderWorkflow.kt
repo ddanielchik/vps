@@ -1,14 +1,17 @@
 package ru.severnoyesiyanieBack.application
 
+import ru.severnoyesiyanieBack.application.port.OrderCreatedEvents
+import ru.severnoyesiyanieBack.application.port.OrderStore
+import ru.severnoyesiyanieBack.application.port.VisitOrderEvents
 import java.math.BigDecimal
 import ru.severnoyesiyanieBack.domain.VisitActor
 import ru.severnoyesiyanieBack.domain.VisitRejected
 import ru.severnoyesiyanieBack.domain.VisitRejection
 import ru.severnoyesiyanieBack.domain.VisitRules
 import ru.severnoyesiyanieBack.domain.VisitState
-import ru.severnoyesiyanieBack.entity.UserRole
-import ru.severnoyesiyanieBack.exception.OrderNotFoundException
-import ru.severnoyesiyanieBack.exception.VisitNotFoundException
+import ru.severnoyesiyanieBack.domain.UserRole
+import ru.severnoyesiyanieBack.domain.exception.OrderNotFoundException
+import ru.severnoyesiyanieBack.domain.exception.VisitNotFoundException
 
 data class RequestedOrderLine(val menuItemId: Int, val quantity: Int)
 data class ProductPrice(val name: String, val price: BigDecimal)
@@ -18,12 +21,6 @@ interface OrderState {
     val idOrder: Int?
     val visit: VisitState
     var workerId: Int?
-}
-
-interface OrderStore<Visit : VisitState, Order : OrderState> {
-    fun findVisit(id: Int): Visit?
-    fun place(visit: Visit, waiterId: Int?, lines: List<PricedOrderLine>, total: BigDecimal): Order
-    fun lockOrder(id: Int): Order?
 }
 
 class OrderWorkflow<Visit : VisitState, Order : OrderState>(

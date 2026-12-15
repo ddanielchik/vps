@@ -11,7 +11,3 @@ data class VisitOrderEvent(
     val clientId: Int,
     val fileId: UUID? = null
 )
-
-fun interface VisitOrderEvents {
-    fun enqueue(event: VisitOrderEvent)
-}

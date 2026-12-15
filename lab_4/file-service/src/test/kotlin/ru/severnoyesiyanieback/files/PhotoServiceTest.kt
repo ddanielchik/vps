@@ -9,7 +9,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.verifyNoInteractions
 import ru.severnoyesiyanieback.files.application.PhotoService
-import ru.severnoyesiyanieback.files.application.PhotoStorage
+import ru.severnoyesiyanieback.files.application.port.PhotoStorage
 import ru.severnoyesiyanieback.files.domain.InvalidPhoto
 import ru.severnoyesiyanieback.files.domain.Photo
 import ru.severnoyesiyanieback.files.domain.PhotoNotFound

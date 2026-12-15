@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import ru.severnoyesiyanieBack.review.application.ReviewPhotos
+import ru.severnoyesiyanieBack.review.application.port.ReviewPhotos
 import ru.severnoyesiyanieback.security.AccountAccess
 import ru.severnoyesiyanieback.security.AccountDirectory
 

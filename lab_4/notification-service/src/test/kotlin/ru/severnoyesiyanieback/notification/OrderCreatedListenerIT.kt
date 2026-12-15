@@ -1,5 +1,8 @@
 package ru.severnoyesiyanieback.notification
 
+import ru.severnoyesiyanieback.notification.adapter.messaging.ORDER_CREATED_TOPIC
+import ru.severnoyesiyanieback.notification.adapter.messaging.ORDER_PREPARING_TOPIC
+import ru.severnoyesiyanieback.notification.adapter.messaging.VISIT_CLOSED_TOPIC
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit

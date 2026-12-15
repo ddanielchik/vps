@@ -1,9 +1,10 @@
 package ru.severnoyesiyanieback.menu.service
 
+import ru.severnoyesiyanieback.menu.adapter.service.MenuItemService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import reactor.core.publisher.Mono
-import ru.severnoyesiyanieback.menu.client.VisitOrderClient
+import ru.severnoyesiyanieback.menu.adapter.client.VisitOrderClient
 import org.mockito.Answers
 import org.mockito.Mockito.*
 import org.springframework.data.domain.PageRequest
@@ -13,15 +14,15 @@ import org.springframework.http.HttpStatus
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.SimpleTransactionStatus
 import org.springframework.web.server.ResponseStatusException
-import ru.severnoyesiyanieback.menu.dto.CreateMenuItemRequest
-import ru.severnoyesiyanieback.menu.dto.MenuItemResponse
-import ru.severnoyesiyanieback.menu.dto.TasteTagResponse
-import ru.severnoyesiyanieback.menu.entity.MenuItem
-import ru.severnoyesiyanieback.menu.entity.TasteTag
-import ru.severnoyesiyanieback.menu.exception.MenuItemNotFoundException
-import ru.severnoyesiyanieback.menu.exception.TasteTagsNotFoundException
-import ru.severnoyesiyanieback.menu.repository.MenuItemRepository
-import ru.severnoyesiyanieback.menu.repository.TasteTagRepository
+import ru.severnoyesiyanieback.menu.adapter.http.dto.CreateMenuItemRequest
+import ru.severnoyesiyanieback.menu.adapter.http.dto.MenuItemResponse
+import ru.severnoyesiyanieback.menu.adapter.http.dto.TasteTagResponse
+import ru.severnoyesiyanieback.menu.adapter.persistence.entity.MenuItem
+import ru.severnoyesiyanieback.menu.adapter.persistence.entity.TasteTag
+import ru.severnoyesiyanieback.menu.domain.exception.MenuItemNotFoundException
+import ru.severnoyesiyanieback.menu.domain.exception.TasteTagsNotFoundException
+import ru.severnoyesiyanieback.menu.adapter.persistence.MenuItemRepository
+import ru.severnoyesiyanieback.menu.adapter.persistence.TasteTagRepository
 import java.math.BigDecimal
 import java.util.Optional
 

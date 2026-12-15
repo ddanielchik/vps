@@ -23,16 +23,16 @@ import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.postgresql.PostgreSQLContainer
-import ru.severnoyesiyanieback.menu.dto.CreateMenuItemRequest
-import ru.severnoyesiyanieback.menu.dto.MenuItemResponse
-import ru.severnoyesiyanieback.menu.dto.TasteTagResponse
-import ru.severnoyesiyanieback.menu.entity.MenuItem
-import ru.severnoyesiyanieback.menu.repository.MenuItemRepository
+import ru.severnoyesiyanieback.menu.adapter.http.dto.CreateMenuItemRequest
+import ru.severnoyesiyanieback.menu.adapter.http.dto.MenuItemResponse
+import ru.severnoyesiyanieback.menu.adapter.http.dto.TasteTagResponse
+import ru.severnoyesiyanieback.menu.adapter.persistence.entity.MenuItem
+import ru.severnoyesiyanieback.menu.adapter.persistence.MenuItemRepository
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
-import ru.severnoyesiyanieback.menu.client.UserAccessClient
-import ru.severnoyesiyanieback.menu.client.UserAccessResponse
+import ru.severnoyesiyanieback.menu.adapter.client.UserAccessClient
+import ru.severnoyesiyanieback.menu.adapter.client.UserAccessResponse
 import ru.severnoyesiyanieback.security.JWT_ISSUER
 import ru.severnoyesiyanieback.security.JwtKeys
 import reactor.core.publisher.Mono
@@ -48,7 +48,7 @@ import reactor.core.publisher.Mono
 @Import(MenuApiIT.Database::class)
 class MenuApiIT {
     @org.springframework.test.context.bean.override.mockito.MockitoBean
-    private lateinit var visits: ru.severnoyesiyanieback.menu.client.VisitOrderClient
+    private lateinit var visits: ru.severnoyesiyanieback.menu.adapter.client.VisitOrderClient
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private lateinit var users: UserAccessClient

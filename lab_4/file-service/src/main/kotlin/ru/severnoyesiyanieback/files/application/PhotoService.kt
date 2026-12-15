@@ -1,19 +1,12 @@
 package ru.severnoyesiyanieback.files.application
 
+import ru.severnoyesiyanieback.files.application.port.PhotoStorage
 import java.util.UUID
 import ru.severnoyesiyanieback.files.domain.InvalidPhoto
 import ru.severnoyesiyanieback.files.domain.Photo
 import ru.severnoyesiyanieback.files.domain.PhotoContent
 import ru.severnoyesiyanieback.files.domain.PhotoNotFound
 import ru.severnoyesiyanieback.files.domain.UploadForbidden
-
-interface PhotoStorage {
-    fun save(photo: PhotoContent)
-    fun metadata(id: UUID): Photo?
-    fun read(id: UUID): PhotoContent?
-    fun isPublished(id: UUID): Boolean
-    fun publish(id: UUID)
-}
 
 class PhotoService(private val storage: PhotoStorage) {
     fun upload(ownerId: Int, role: String, originalName: String?, bytes: ByteArray): Photo {

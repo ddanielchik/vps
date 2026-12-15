@@ -1,6 +1,7 @@
 
 package ru.severnoyesiyanieBack.service
 
+import ru.severnoyesiyanieBack.adapter.service.VisitService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -12,15 +13,15 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.verifyNoMoreInteractions
 import reactor.core.publisher.Mono
-import ru.severnoyesiyanieBack.dto.MenuItemResponse
-import ru.severnoyesiyanieBack.entity.TastePreference
-import ru.severnoyesiyanieBack.client.UserClient
-import ru.severnoyesiyanieBack.client.MenuClient
-import ru.severnoyesiyanieBack.entity.Visit
-import ru.severnoyesiyanieBack.entity.VisitStatus
-import ru.severnoyesiyanieBack.exception.VisitAlreadyClosedException
-import ru.severnoyesiyanieBack.exception.VisitNotFoundException
-import ru.severnoyesiyanieBack.repository.VisitRepository
+import ru.severnoyesiyanieBack.adapter.http.dto.MenuItemResponse
+import ru.severnoyesiyanieBack.adapter.persistence.entity.TastePreference
+import ru.severnoyesiyanieBack.adapter.client.UserClient
+import ru.severnoyesiyanieBack.adapter.client.MenuClient
+import ru.severnoyesiyanieBack.adapter.persistence.entity.Visit
+import ru.severnoyesiyanieBack.domain.VisitStatus
+import ru.severnoyesiyanieBack.domain.exception.VisitAlreadyClosedException
+import ru.severnoyesiyanieBack.domain.exception.VisitNotFoundException
+import ru.severnoyesiyanieBack.adapter.persistence.VisitRepository
 import java.math.BigDecimal
 import java.util.Optional
 

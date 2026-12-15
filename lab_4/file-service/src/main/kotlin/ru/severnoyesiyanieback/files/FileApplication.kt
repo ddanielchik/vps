@@ -10,9 +10,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
-import ru.severnoyesiyanieback.files.adapter.REVIEW_PUBLISHED_TOPIC
+import ru.severnoyesiyanieback.files.adapter.messaging.REVIEW_PUBLISHED_TOPIC
 import ru.severnoyesiyanieback.files.application.PhotoService
-import ru.severnoyesiyanieback.files.application.PhotoStorage
+import ru.severnoyesiyanieback.files.application.port.PhotoStorage
 import ru.severnoyesiyanieback.security.AccountDirectoryConfiguration
 
 @SpringBootApplication

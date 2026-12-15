@@ -1,6 +1,7 @@
 
 package ru.severnoyesiyanieBack.service
 
+import ru.severnoyesiyanieBack.adapter.service.VisitService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -12,22 +13,22 @@ import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import reactor.core.publisher.Mono
-import ru.severnoyesiyanieBack.dto.CreateVisitRequest
-import ru.severnoyesiyanieBack.dto.UpdateVisitRequest
-import ru.severnoyesiyanieBack.dto.VisitPreferencesRequest
-import ru.severnoyesiyanieBack.entity.TastePreference
-import ru.severnoyesiyanieBack.dto.UserResponse
-import ru.severnoyesiyanieBack.client.UserClient
-import ru.severnoyesiyanieBack.client.MenuClient
-import ru.severnoyesiyanieBack.client.TasteTagResponse
-import ru.severnoyesiyanieBack.client.RemoteBusinessException
-import ru.severnoyesiyanieBack.entity.UserRole
-import ru.severnoyesiyanieBack.entity.Visit
-import ru.severnoyesiyanieBack.entity.VisitStatus
-import ru.severnoyesiyanieBack.exception.TasteTagsNotFoundException
-import ru.severnoyesiyanieBack.exception.VisitAlreadyClosedException
-import ru.severnoyesiyanieBack.exception.VisitNotFoundException
-import ru.severnoyesiyanieBack.repository.VisitRepository
+import ru.severnoyesiyanieBack.adapter.http.dto.CreateVisitRequest
+import ru.severnoyesiyanieBack.adapter.http.dto.UpdateVisitRequest
+import ru.severnoyesiyanieBack.adapter.http.dto.VisitPreferencesRequest
+import ru.severnoyesiyanieBack.adapter.persistence.entity.TastePreference
+import ru.severnoyesiyanieBack.adapter.http.dto.UserResponse
+import ru.severnoyesiyanieBack.adapter.client.UserClient
+import ru.severnoyesiyanieBack.adapter.client.MenuClient
+import ru.severnoyesiyanieBack.adapter.client.TasteTagResponse
+import ru.severnoyesiyanieBack.adapter.client.RemoteBusinessException
+import ru.severnoyesiyanieBack.domain.UserRole
+import ru.severnoyesiyanieBack.adapter.persistence.entity.Visit
+import ru.severnoyesiyanieBack.domain.VisitStatus
+import ru.severnoyesiyanieBack.domain.exception.TasteTagsNotFoundException
+import ru.severnoyesiyanieBack.domain.exception.VisitAlreadyClosedException
+import ru.severnoyesiyanieBack.domain.exception.VisitNotFoundException
+import ru.severnoyesiyanieBack.adapter.persistence.VisitRepository
 import java.time.LocalDateTime
 import java.util.Optional
 
@@ -87,7 +88,7 @@ class VisitServiceTest {
 
     @Test
     fun `blocked client cannot open a visit`() {
-        doReturn(Mono.just(client.copy(status = ru.severnoyesiyanieBack.entity.UserStatus.BLOCKED)))
+        doReturn(Mono.just(client.copy(status = ru.severnoyesiyanieBack.domain.UserStatus.BLOCKED)))
             .`when`(userClient).getUser(client.idUser)
         val error = assertThrows(ResponseStatusException::class.java) {
             service.openVisit(CreateVisitRequest(client.idUser, 1))
