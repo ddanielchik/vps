@@ -1,5 +1,8 @@
 package ru.severnoyesiyanieBack.client
 
+import ru.severnoyesiyanieBack.adapter.client.RemoteBusinessException
+import ru.severnoyesiyanieBack.adapter.client.RemoteErrorDecoder
+import ru.severnoyesiyanieBack.adapter.client.UserClient
 import feign.FeignException
 import feign.Request
 import feign.RequestTemplate

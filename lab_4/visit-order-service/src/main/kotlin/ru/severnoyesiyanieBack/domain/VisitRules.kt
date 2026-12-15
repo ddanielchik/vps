@@ -1,10 +1,7 @@
 package ru.severnoyesiyanieBack.domain
 
 import java.time.LocalDateTime
-import ru.severnoyesiyanieBack.entity.UserRole
-import ru.severnoyesiyanieBack.entity.UserStatus
-import ru.severnoyesiyanieBack.entity.VisitStatus
-import ru.severnoyesiyanieBack.exception.VisitAlreadyClosedException
+import ru.severnoyesiyanieBack.domain.exception.VisitAlreadyClosedException
 
 data class VisitActor(val id: Int, val role: UserRole, val status: UserStatus)
 data class VisitTaste(val id: Int, val name: String)

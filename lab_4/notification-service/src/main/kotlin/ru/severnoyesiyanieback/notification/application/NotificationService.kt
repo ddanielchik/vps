@@ -1,13 +1,9 @@
 package ru.severnoyesiyanieback.notification.application
 
+import ru.severnoyesiyanieback.notification.application.port.NotificationStore
 import ru.severnoyesiyanieback.notification.domain.Notification
 import ru.severnoyesiyanieback.notification.domain.NotificationEvent
 import ru.severnoyesiyanieback.notification.domain.NotificationType
-
-interface NotificationStore {
-    fun saveOnce(event: NotificationEvent)
-    fun findRecent(types: Set<NotificationType>, clientId: Int?): List<Notification>
-}
 
 class NotificationService(private val store: NotificationStore) {
     fun receive(event: NotificationEvent) = store.saveOnce(event)

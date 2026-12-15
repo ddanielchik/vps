@@ -48,6 +48,26 @@ services:
       - kafka-3
     restart: on-failure
 
+  files-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: files
+      POSTGRES_USER: files
+      POSTGRES_PASSWORD: files
+    volumes:
+      - files-db-data:/var/lib/postgresql/data
+    networks: [files-db]
+
+  photo-storage:
+    image: chrislusf/seaweedfs:4.56
+    environment:
+      AWS_ACCESS_KEY_ID: ${LAB4_S3_ACCESS_KEY:-lab4-files}
+      AWS_SECRET_ACCESS_KEY: ${LAB4_S3_SECRET_KEY:-local-lab4-files-secret}
+      S3_BUCKET: review-photos
+    volumes:
+      - photo-storage-data:/data
+    networks: [photo-storage]
+
   file-service:
     build:
       context: .
@@ -59,11 +79,21 @@ services:
       EUREKA_HOSTNAME: file-service
       APP_JWT_SECRET: "${LAB3_JWT_SECRET:?Set LAB3_JWT_SECRET}"
       KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      DB_URL: jdbc:postgresql://files-db:5432/files
+      DB_USERNAME: files
+      DB_PASSWORD: files
+      S3_ENDPOINT: http://photo-storage:8333
+      AWS_ACCESS_KEY_ID: ${LAB4_S3_ACCESS_KEY:-lab4-files}
+      AWS_SECRET_ACCESS_KEY: ${LAB4_S3_SECRET_KEY:-local-lab4-files-secret}
+      APP_PHOTOS_LEGACY_DIRECTORY: /legacy-files
     volumes:
-      - files-data:/files
+      - files-data:/legacy-files:ro
+    networks: [default, files-db, photo-storage]
     depends_on:
       - config-service
       - discovery-service
+      - files-db
+      - photo-storage
       - kafka-1
       - kafka-2
       - kafka-3
@@ -217,6 +247,10 @@ services:
     restart: on-failure
 
 networks:
+  files-db:
+    internal: true
+  photo-storage:
+    internal: true
   notifications-data:
     internal: true
   users-data:
@@ -229,6 +263,8 @@ networks:
 volumes:
   notifications-data:
   files-data:
+  files-db-data:
+  photo-storage-data:
   kafka-1-data:
   kafka-2-data:
   kafka-3-data:

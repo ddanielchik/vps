@@ -16,16 +16,16 @@ import org.springframework.transaction.TransactionDefinition
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
-import ru.severnoyesiyanieback.user.dto.CreateUserRequest
-import ru.severnoyesiyanieback.user.dto.UpdateUserRequest
-import ru.severnoyesiyanieback.user.dto.UserResponse
-import ru.severnoyesiyanieback.user.entity.User
-import ru.severnoyesiyanieback.user.entity.UserRole
-import ru.severnoyesiyanieback.user.entity.UserStatus
-import ru.severnoyesiyanieback.user.exception.UserAlreadyExistsException
-import ru.severnoyesiyanieback.user.exception.UserNotFoundException
-import ru.severnoyesiyanieback.user.repository.UserRepository
-import ru.severnoyesiyanieback.user.service.UserService
+import ru.severnoyesiyanieback.user.adapter.http.dto.CreateUserRequest
+import ru.severnoyesiyanieback.user.adapter.http.dto.UpdateUserRequest
+import ru.severnoyesiyanieback.user.adapter.http.dto.UserResponse
+import ru.severnoyesiyanieback.user.domain.User
+import ru.severnoyesiyanieback.user.domain.UserRole
+import ru.severnoyesiyanieback.user.domain.UserStatus
+import ru.severnoyesiyanieback.user.domain.exception.UserAlreadyExistsException
+import ru.severnoyesiyanieback.user.domain.exception.UserNotFoundException
+import ru.severnoyesiyanieback.user.adapter.persistence.UserRepository
+import ru.severnoyesiyanieback.user.adapter.service.UserService
 
 class UserServiceTest {
     private val repository = mock(UserRepository::class.java)

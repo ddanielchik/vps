@@ -8,8 +8,8 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import ru.severnoyesiyanieBack.dto.*
-import ru.severnoyesiyanieBack.entity.*
+import ru.severnoyesiyanieBack.adapter.http.dto.*
+import ru.severnoyesiyanieBack.adapter.persistence.entity.*
 import java.math.BigDecimal
 import java.util.stream.Stream
 

@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.data.relational.core.sql.SqlIdentifier
 import reactor.test.StepVerifier
-import ru.severnoyesiyanieback.user.dto.CreateUserRequest
-import ru.severnoyesiyanieback.user.dto.UpdateUserRequest
-import ru.severnoyesiyanieback.user.entity.User
-import ru.severnoyesiyanieback.user.entity.UserValidationCallback
+import ru.severnoyesiyanieback.user.domain.User
+import ru.severnoyesiyanieback.user.adapter.http.dto.CreateUserRequest
+import ru.severnoyesiyanieback.user.adapter.http.dto.UpdateUserRequest
+import ru.severnoyesiyanieback.user.adapter.persistence.UserValidationCallback
 
 class UserValidationTest {
     @Test

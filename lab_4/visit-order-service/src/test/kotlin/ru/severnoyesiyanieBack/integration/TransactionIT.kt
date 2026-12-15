@@ -6,11 +6,11 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
-import ru.severnoyesiyanieBack.dto.CreateOrderItemRequest
-import ru.severnoyesiyanieBack.dto.CreateOrderRequest
-import ru.severnoyesiyanieBack.dto.VisitPreferencesRequest
-import ru.severnoyesiyanieBack.service.OrderService
-import ru.severnoyesiyanieBack.service.VisitService
+import ru.severnoyesiyanieBack.adapter.http.dto.CreateOrderItemRequest
+import ru.severnoyesiyanieBack.adapter.http.dto.CreateOrderRequest
+import ru.severnoyesiyanieBack.adapter.http.dto.VisitPreferencesRequest
+import ru.severnoyesiyanieBack.adapter.service.OrderService
+import ru.severnoyesiyanieBack.adapter.service.VisitService
 
 // Intentionally no test-level @Transactional: each service call must commit or roll back itself.
 class TransactionIT : ApiIntegrationSupport() {

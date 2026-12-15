@@ -30,4 +30,4 @@ resilience4j:
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 2
         ignoreExceptions:
-          - ru.severnoyesiyanieBack.client.RemoteBusinessException
+          - ru.severnoyesiyanieBack.adapter.client.RemoteBusinessException

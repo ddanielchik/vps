@@ -1,6 +1,10 @@
 server:
   port: 8085
 spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   servlet:
     multipart:
       max-file-size: 10MB
@@ -15,6 +19,9 @@ spring:
     listener:
       ack-mode: record
 app:
-  file-storage: ${FILE_STORAGE:/files}
+  s3:
+    endpoint: ${S3_ENDPOINT:}
+    bucket: ${S3_BUCKET:review-photos}
+    region: ${AWS_REGION:us-east-1}
   kafka:
     replication-factor: 3

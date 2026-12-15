@@ -2,10 +2,10 @@ package ru.severnoyesiyanieBack.support
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
-import ru.severnoyesiyanieBack.client.TasteTagResponse
-import ru.severnoyesiyanieBack.dto.MenuItemResponse
-import ru.severnoyesiyanieBack.dto.UserResponse
-import ru.severnoyesiyanieBack.entity.UserRole
+import ru.severnoyesiyanieBack.adapter.client.TasteTagResponse
+import ru.severnoyesiyanieBack.adapter.http.dto.MenuItemResponse
+import ru.severnoyesiyanieBack.adapter.http.dto.UserResponse
+import ru.severnoyesiyanieBack.domain.UserRole
 import tools.jackson.databind.json.JsonMapper
 import java.net.InetSocketAddress
 import java.net.URLDecoder

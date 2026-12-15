@@ -1,5 +1,6 @@
 package ru.severnoyesiyanieBack.service
 
+import ru.severnoyesiyanieBack.adapter.service.OrderService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -7,22 +8,22 @@ import org.mockito.Answers
 import org.mockito.Mockito.*
 import reactor.core.publisher.Mono
 import ru.severnoyesiyanieBack.application.OrderCreatedEvent
-import ru.severnoyesiyanieBack.application.OrderCreatedEvents
-import ru.severnoyesiyanieBack.dto.CreateOrderItemRequest
-import ru.severnoyesiyanieBack.dto.CreateOrderRequest
-import ru.severnoyesiyanieBack.dto.MenuItemResponse
-import ru.severnoyesiyanieBack.entity.Order
-import ru.severnoyesiyanieBack.entity.OrderItem
-import ru.severnoyesiyanieBack.dto.UserResponse
-import ru.severnoyesiyanieBack.client.UserClient
-import ru.severnoyesiyanieBack.client.MenuClient
-import ru.severnoyesiyanieBack.client.RemoteBusinessException
-import ru.severnoyesiyanieBack.entity.UserRole
-import ru.severnoyesiyanieBack.entity.Visit
-import ru.severnoyesiyanieBack.entity.VisitStatus
-import ru.severnoyesiyanieBack.exception.*
-import ru.severnoyesiyanieBack.repository.OrderRepository
-import ru.severnoyesiyanieBack.repository.VisitRepository
+import ru.severnoyesiyanieBack.application.port.OrderCreatedEvents
+import ru.severnoyesiyanieBack.adapter.http.dto.CreateOrderItemRequest
+import ru.severnoyesiyanieBack.adapter.http.dto.CreateOrderRequest
+import ru.severnoyesiyanieBack.adapter.http.dto.MenuItemResponse
+import ru.severnoyesiyanieBack.adapter.persistence.entity.Order
+import ru.severnoyesiyanieBack.adapter.persistence.entity.OrderItem
+import ru.severnoyesiyanieBack.adapter.http.dto.UserResponse
+import ru.severnoyesiyanieBack.adapter.client.UserClient
+import ru.severnoyesiyanieBack.adapter.client.MenuClient
+import ru.severnoyesiyanieBack.adapter.client.RemoteBusinessException
+import ru.severnoyesiyanieBack.domain.UserRole
+import ru.severnoyesiyanieBack.adapter.persistence.entity.Visit
+import ru.severnoyesiyanieBack.domain.VisitStatus
+import ru.severnoyesiyanieBack.domain.exception.*
+import ru.severnoyesiyanieBack.adapter.persistence.OrderRepository
+import ru.severnoyesiyanieBack.adapter.persistence.VisitRepository
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.Optional
@@ -207,7 +208,7 @@ class OrderServiceTest {
     @Test
     fun `blocked employee cannot create an order`() {
         stubOpenVisit()
-        doReturn(Mono.just(waiter.copy(status = ru.severnoyesiyanieBack.entity.UserStatus.BLOCKED)))
+        doReturn(Mono.just(waiter.copy(status = ru.severnoyesiyanieBack.domain.UserStatus.BLOCKED)))
             .`when`(userClient).getUser(waiter.idUser)
         val error = assertThrows(org.springframework.web.server.ResponseStatusException::class.java) {
             service.createOrder(request, waiter.idUser)

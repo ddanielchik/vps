@@ -11,8 +11,8 @@
 | --- | --- |
 | Межсервисный обмен через Kafka | Сервис визитов и заказов записывает события в PostgreSQL вместе с бизнес-операцией. Задача `OrderCreatedRelay` отправляет их в Kafka и удаляет из очереди после подтверждения. Синхронные проверки прав, цены и владельца фото выполняются по HTTP, поскольку результат нужен до сохранения. |
 | Уведомления | `notification-service` читает три топика и сохраняет уведомления. Повтор события не создаёт дубликат. `GET /api/v1/notifications` выбирает уведомления для текущего пользователя. |
-| Файлы | `file-service` сохраняет JPEG и PNG до 10 МБ в Docker-том. После создания отзыва Kafka сообщает сервису, что его фото можно показать посетителям. |
-| Clean Architecture | Бизнес-правила находятся в `domain`, сценарии и интерфейсы внешних зависимостей — в `application`. Контроллеры, JPA, R2DBC, HTTP-клиенты и Kafka реализуют внешние слои. |
+| Файлы | `file-service` сохраняет содержимое JPEG и PNG до 10 МБ в S3. В своей PostgreSQL базе хранит имя, ключ объекта S3, владельца и статус публикации. После создания отзыва Kafka сообщает сервису, что его фото можно показать посетителям. |
+| Clean Architecture | Предметные модели и правила находятся в `domain`, сценарии в `application`, а их интерфейсы для внешних операций в `application.port`. В `adapter` находятся HTTP-контроллеры, работа с хранилищем, внешние клиенты и Kafka. Пакеты `config` содержат настройки Spring и связывание компонентов. |
 
 В `user-service` смотри `UserAccounts` и `R2dbcAccountStore`. В `menu-service` — `MenuCatalog` и `JpaMenuCatalog`. В `visit-order-service` — `OrderWorkflow`, `VisitWorkflow` и `ReviewService`. Gateway, Config Server и Eureka выполняют инфраструктурные задачи.
 
@@ -43,12 +43,12 @@ Compose запускает три брокера `kafka-1`, `kafka-2` и `kafka-
 
 | Что | Где |
 | --- | --- |
-| `POST /api/v1/auth/login` проверяет email и пароль. Успешный вход выдаёт JWT на 30 минут. | [`AuthController`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/controller/AuthController.kt), [`AuthService`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/service/AuthService.kt). |
-| Пароли хранятся как хэши PBKDF2. API возвращает только данные профиля и токен при входе. | [`UserService`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/service/UserService.kt), [`UserResponse`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/dto/UserResponse.kt), [миграция Flyway](user-service/src/main/resources/db/migration/V3__add_password_hash.sql). |
-| Только активный `LORD` создаёт пользователей, меняет их данные и статус и управляет меню. Каждый вошедший пользователь может читать свой профиль. | `SecurityConfig` в [`user-service`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/security/SecurityConfig.kt) и [`menu-service`](menu-service/src/main/kotlin/ru/severnoyesiyanieback/menu/security/SecurityConfig.kt). |
-| Заказ привязан к визиту клиента. `CLIENT` оформляет заказ в свой визит, `WAITER` — в выбранный открытый визит, `WORKER` берёт заказ в работу. | [`OrderController`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/controller/OrderController.kt), [`OrderService`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/service/OrderService.kt). |
-| Клиент видит свои визиты, сотрудники видят все. Официант может поменять номер стола и закрыть визит. | [`VisitController`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/controller/VisitController.kt), [`VisitService`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/service/VisitService.kt). |
-| Подпись и срок действия JWT проверяет Spring Security. Бизнес-сервисы читают текущую роль и статус аккаунта при защищённых запросах. | [`JwtKeys`](security-support/src/main/kotlin/ru/severnoyesiyanieback/security/JwtKeys.kt), [`SecurityConfig` сервиса визитов и заказов](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/security/SecurityConfig.kt). |
+| `POST /api/v1/auth/login` проверяет email и пароль. Успешный вход выдаёт JWT на 30 минут. | [`AuthController`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/adapter/http/AuthController.kt), [`AuthService`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/adapter/service/AuthService.kt). |
+| Пароли хранятся как хэши PBKDF2. API возвращает только данные профиля и токен при входе. | [`UserService`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/adapter/service/UserService.kt), [`UserResponse`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/adapter/http/dto/UserResponse.kt), [миграция Flyway](user-service/src/main/resources/db/migration/V3__add_password_hash.sql). |
+| Только активный `LORD` создаёт пользователей, меняет их данные и статус и управляет меню. Каждый вошедший пользователь может читать свой профиль. | `SecurityConfig` в [`user-service`](user-service/src/main/kotlin/ru/severnoyesiyanieback/user/config/SecurityConfig.kt) и [`menu-service`](menu-service/src/main/kotlin/ru/severnoyesiyanieback/menu/config/SecurityConfig.kt). |
+| Заказ привязан к визиту клиента. `CLIENT` оформляет заказ в свой визит, `WAITER` — в выбранный открытый визит, `WORKER` берёт заказ в работу. | [`OrderController`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/adapter/http/OrderController.kt), [`OrderService`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/adapter/service/OrderService.kt). |
+| Клиент видит свои визиты, сотрудники видят все. Официант может поменять номер стола и закрыть визит. | [`VisitController`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/adapter/http/VisitController.kt), [`VisitService`](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/adapter/service/VisitService.kt). |
+| Подпись и срок действия JWT проверяет Spring Security. Бизнес-сервисы читают текущую роль и статус аккаунта при защищённых запросах. | [`JwtKeys`](security-support/src/main/kotlin/ru/severnoyesiyanieback/security/JwtKeys.kt), [`SecurityConfig` сервиса визитов и заказов](visit-order-service/src/main/kotlin/ru/severnoyesiyanieBack/config/SecurityConfig.kt). |
 
 Архитектура наследуется из [лабораторной №2](../lab_2/README.md). Публичный API имеет префикс `/api/v1` и доступен через Gateway. Внутренние Feign-запросы используют `/internal/v1` в сети Compose. Эти маршруты не опубликованы через Gateway.
 
@@ -143,6 +143,17 @@ docker compose -p lab4 ps
    ```
 
 5. Выйди из авторизации Swagger. `GET /api/v1/reviews` покажет отзыв гостю. После обработки события `GET /api/v1/files/{fileId}` отдаст фото без токена. Повторная попытка оставить отзыв на тот же визит вернёт `409`.
+
+### Проверка хранения фотографий
+
+Локальный Compose поднимает SeaweedFS с S3 API. Бакет называется `review-photos`. Фотографии доступны через `file-service`, который проверяет права доступа. При обновлении стенда сервис импортирует старые фото из тома `files-data`, сохраняя их UUID и отметки публикации. Том монтируется для чтения.
+
+После загрузки через Swagger посмотри имя и ключ объекта в PostgreSQL.
+
+```bash
+docker compose -p lab4 exec files-db psql -U files -d files \
+  -c 'SELECT id, file_name, object_key, published FROM photos;'
+```
 
 ### Проверка репликации
 

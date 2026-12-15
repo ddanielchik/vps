@@ -137,6 +137,9 @@
                         <plugin>jpa</plugin>
                         <plugin>all-open</plugin>
                     </compilerPlugins>
+                    <args combine.children="append">
+                        <arg>-Xemit-jvm-type-annotations</arg>
+                    </args>
                     <pluginOptions>
                         <option>all-open:annotation=jakarta.persistence.Entity</option>
                         <option>all-open:annotation=jakarta.persistence.Embeddable</option>

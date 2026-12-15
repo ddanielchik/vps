@@ -1,23 +1,15 @@
 package ru.severnoyesiyanieBack.review.application
 
+import ru.severnoyesiyanieBack.review.application.port.ReviewPhotos
+import ru.severnoyesiyanieBack.review.application.port.ReviewStore
 import java.util.UUID
 import ru.severnoyesiyanieBack.application.VisitOrderEvent
 import ru.severnoyesiyanieBack.application.VisitOrderEventType
-import ru.severnoyesiyanieBack.application.VisitOrderEvents
+import ru.severnoyesiyanieBack.application.port.VisitOrderEvents
 import ru.severnoyesiyanieBack.review.domain.Review
 import ru.severnoyesiyanieBack.review.domain.ReviewRejected
 import ru.severnoyesiyanieBack.review.domain.ReviewRejection
 import ru.severnoyesiyanieBack.review.domain.ReviewVisit
-
-interface ReviewStore {
-    fun visit(visitId: Int): ReviewVisit?
-    fun insert(visitId: Int, rating: Int, comment: String, photoId: UUID?): Review?
-    fun recent(): List<Review>
-}
-
-fun interface ReviewPhotos {
-    fun belongsTo(photoId: UUID, clientId: Int): Boolean
-}
 
 class ReviewService(private val reviews: ReviewStore, private val photos: ReviewPhotos, private val events: VisitOrderEvents) {
     fun publish(clientId: Int, role: String, visitId: Int, rating: Int, comment: String, photoId: UUID?): Review {
